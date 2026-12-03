@@ -5,6 +5,7 @@ import { useHotkeys } from 'react-hotkeys-hook';
 
 interface Book {
   id: string;
+  book_number: number | null;
   title: string;
   description: string | null;
   price: number;
@@ -44,6 +45,7 @@ const Publications = () => {
       const { data, error } = await supabase
         .from("books")
         .select("*")
+        .order("book_number", { ascending: true, nullsFirst: false })
         .order("created_at", { ascending: false });
 
       if (error) throw error;
@@ -168,7 +170,7 @@ const Publications = () => {
         minHeight: '100vh',
         fontFamily: "'Noto Sans Malayalam', 'Manjari', 'Gayathri', 'Noto Sans', sans-serif",
         backgroundColor: '#f8f9fa',
-        padding: '2rem 1rem',
+        padding: '1rem 0.75rem',
       }}
     >
       <style>{`
@@ -209,96 +211,100 @@ const Publications = () => {
       <style>{`
         .publications-grid {
           display: grid;
-          grid-template-columns: repeat(${gridColumns}, minmax(200px, 1fr));
-          gap: 1.5rem;
-          max-width: 1600px;
+          grid-template-columns: repeat(${gridColumns}, minmax(180px, 1fr));
+          gap: 1rem;
+          max-width: 1400px;
           margin: 0 auto;
           padding: 1rem;
-          transition: grid-template-columns 0.3s ease;
+          transition: grid-template-columns 0.25s ease;
         }
-        
+
         .publication-card {
           position: relative;
-          background: white;
-          border-radius: 12px;
-          overflow: hidden;
-          box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-          transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
           display: flex;
+          min-width: 0;
           flex-direction: column;
-          height: 100%;
-          will-change: transform, box-shadow;
-          transform: translateZ(0);
-          backface-visibility: hidden;
-          -webkit-font-smoothing: subpixel-antialiased;
+          overflow: hidden;
+          background: white;
+          border: 1px solid #e5e7eb;
+          border-radius: 8px;
+          transition: border-color 0.2s ease, box-shadow 0.2s ease;
         }
-        
-        .publication-card:focus-within {
-          box-shadow: 0 0 0 3px #3b82f6, 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-        }
-
 
         .publication-card:hover {
-          transform: translateY(-5px);
-          box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15);
+          border-color: #cbd5e1;
+          box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
         }
 
         .publication-image {
           width: 100%;
           aspect-ratio: 3/4;
-          object-fit: cover;
           display: block;
+          object-fit: cover;
         }
 
         .publication-content {
-          padding: 1.25rem;
           display: flex;
+          min-width: 0;
+          flex: 1;
           flex-direction: column;
-          flex-grow: 1;
+          padding: 0.875rem;
+        }
+
+        .publication-number {
+          margin-bottom: 0.375rem;
+          color: #64748b;
+          font-size: 0.7rem;
+          font-weight: 600;
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
         }
 
         .publication-title {
-          font-size: 1.125rem;
+          margin-bottom: 0.5rem;
+          overflow: hidden;
+          color: #111827;
+          font-size: 0.9375rem;
           font-weight: 600;
-          margin-bottom: 0.75rem;
-          color: #1f2937;
-          line-height: 1.6;
-          min-height: 3.2rem;
+          line-height: 1.45;
+          text-overflow: ellipsis;
+          white-space: nowrap;
         }
 
         .publication-description {
-          font-size: 0.9rem;
-          color: #4b5563;
-          margin-bottom: auto;
-          line-height: 1.7;
-          min-height: 4.5rem;
-          padding-bottom: 1rem;
+          display: -webkit-box;
+          margin-bottom: 0.75rem;
+          overflow: hidden;
+          color: #6b7280;
+          font-size: 0.8125rem;
+          line-height: 1.55;
+          -webkit-box-orient: vertical;
+          -webkit-line-clamp: 2;
         }
 
         .publication-price {
-          font-size: 1.5rem;
-          font-weight: 700;
-          color: #2563eb;
-          margin-bottom: 0.75rem;
           margin-top: auto;
+          margin-bottom: 0.75rem;
+          color: #111827;
+          font-size: 1rem;
+          font-weight: 700;
         }
 
         .buy-button {
           width: 100%;
-          padding: 0.75rem 1rem;
-          background-color: #25D366;
-          color: white;
+          padding: 0.5rem 0.75rem;
           border: none;
-          border-radius: 8px;
-          font-size: 0.95rem;
-          font-weight: 600;
+          border-radius: 6px;
+          background: #111827;
+          color: white;
           cursor: pointer;
-          transition: background-color 0.3s ease;
-          margin-top: auto;
+          font-size: 0.8125rem;
+          font-weight: 600;
+          transition: background-color 0.2s ease;
         }
 
         .buy-button:hover {
-          background-color: #20BA5A;
+          background: #374151;
         }
 
         @media (max-width: 1200px) {
@@ -310,7 +316,8 @@ const Publications = () => {
         @media (max-width: 768px) {
           .publications-grid {
             grid-template-columns: repeat(2, 1fr);
-            gap: 1rem;
+            gap: 0.75rem;
+            padding: 0.75rem;
           }
         }
 
@@ -379,6 +386,9 @@ const Publications = () => {
                 style={{ cursor: 'zoom-in' }}
               />
               <div className="publication-content">
+                {book.book_number && (
+                  <p className="publication-number">Book No. {book.book_number}</p>
+                )}
                 <h3 className="publication-title">{book.title}</h3>
                 {book.description && (
                   <p className="publication-description">{book.description}</p>

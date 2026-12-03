@@ -7,11 +7,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
-import { Trash2, Edit, Plus, BookOpen } from "lucide-react";
+import { GripVertical, Trash2, Edit, Plus, BookOpen } from "lucide-react";
 import DeleteConfirmDialog from "./DeleteConfirmDialog";
 
 interface Book {
   id: string;
+  book_number: number | null;
   title: string;
   description: string | null;
   price: number;
@@ -30,6 +31,7 @@ const BooksManager = () => {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [price, setPrice] = useState("");
+  const [bookNumber, setBookNumber] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -37,6 +39,8 @@ const BooksManager = () => {
   // Delete confirmation state
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [bookToDelete, setBookToDelete] = useState<{ id: string; imageUrl: string } | null>(null);
+  const [draggedBookId, setDraggedBookId] = useState<string | null>(null);
+  const [reordering, setReordering] = useState(false);
 
   useEffect(() => {
     fetchBooks();
@@ -48,14 +52,15 @@ const BooksManager = () => {
       const { data, error } = await supabase
         .from("books")
         .select("*")
+        .order("book_number", { ascending: true, nullsFirst: false })
         .order("created_at", { ascending: false });
 
       if (error) throw error;
       setBooks(data || []);
-    } catch (error: any) {
+    } catch (error) {
       toast({
         title: "Error",
-        description: error.message,
+        description: error instanceof Error ? error.message : "Please try again.",
         variant: "destructive",
       });
     } finally {
@@ -76,6 +81,7 @@ const BooksManager = () => {
     setTitle("");
     setDescription("");
     setPrice("");
+    setBookNumber("");
     setSelectedFile(null);
     setPreviewUrl(null);
     setEditingBook(null);
@@ -117,10 +123,22 @@ const BooksManager = () => {
         return;
       }
 
+      const parsedBookNumber = bookNumber ? parseInt(bookNumber, 10) : null;
+      if (parsedBookNumber !== null && (!Number.isInteger(parsedBookNumber) || parsedBookNumber < 1)) {
+        toast({
+          title: "Error",
+          description: "Book number must be a positive whole number.",
+          variant: "destructive",
+        });
+        setUploading(false);
+        return;
+      }
+
       const bookData = {
         title,
         description: description || null,
         price: parseFloat(price),
+        book_number: parsedBookNumber,
         image_url: imageUrl,
       };
 
@@ -137,9 +155,10 @@ const BooksManager = () => {
           description: "Book updated successfully!",
         });
       } else {
+        const nextBookNumber = books.reduce((max, book) => Math.max(max, book.book_number || 0), 0) + 1;
         const { error } = await supabase
           .from("books")
-          .insert([bookData]);
+          .insert([{ ...bookData, book_number: parsedBookNumber ?? nextBookNumber }]);
 
         if (error) throw error;
 
@@ -152,10 +171,10 @@ const BooksManager = () => {
       resetForm();
       setDialogOpen(false);
       fetchBooks();
-    } catch (error: any) {
+    } catch (error) {
       toast({
         title: "Error",
-        description: error.message,
+        description: error instanceof Error ? error.message : "Please try again.",
         variant: "destructive",
       });
     } finally {
@@ -168,6 +187,7 @@ const BooksManager = () => {
     setTitle(book.title);
     setDescription(book.description || "");
     setPrice(book.price.toString());
+    setBookNumber(book.book_number?.toString() || "");
     setPreviewUrl(book.image_url);
     setDialogOpen(true);
   };
@@ -199,15 +219,63 @@ const BooksManager = () => {
       });
 
       fetchBooks();
-    } catch (error: any) {
+    } catch (error) {
       toast({
         title: "Error",
-        description: error.message,
+        description: error instanceof Error ? error.message : "Please try again.",
         variant: "destructive",
       });
     } finally {
       setDeleteDialogOpen(false);
       setBookToDelete(null);
+    }
+  };
+
+  const handleReorder = async (targetBookId: string) => {
+    if (!draggedBookId || draggedBookId === targetBookId || reordering) return;
+
+    const previousBooks = books;
+    const draggedIndex = books.findIndex((book) => book.id === draggedBookId);
+    const targetIndex = books.findIndex((book) => book.id === targetBookId);
+    if (draggedIndex === -1 || targetIndex === -1) return;
+
+    const reorderedBooks = [...books];
+    const [movedBook] = reorderedBooks.splice(draggedIndex, 1);
+    reorderedBooks.splice(targetIndex, 0, movedBook);
+    setReordering(true);
+    setBooks(reorderedBooks.map((book, index) => ({ ...book, book_number: index + 1 })));
+
+    try {
+      const { error: clearError } = await supabase
+        .from("books")
+        .update({ book_number: null })
+        .in("id", reorderedBooks.map((book) => book.id));
+      if (clearError) throw clearError;
+
+      const updates = reorderedBooks.map((book, index) =>
+        supabase
+          .from("books")
+          .update({ book_number: index + 1 })
+          .eq("id", book.id)
+      );
+      const results = await Promise.all(updates);
+      const failedUpdate = results.find((result) => result.error);
+      if (failedUpdate?.error) throw failedUpdate.error;
+
+      toast({
+        title: "Order updated",
+        description: "Publication order saved successfully.",
+      });
+    } catch (error) {
+      setBooks(previousBooks);
+      toast({
+        title: "Reorder failed",
+        description: error instanceof Error ? error.message : "Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setReordering(false);
+      setDraggedBookId(null);
     }
   };
 
@@ -258,6 +326,19 @@ const BooksManager = () => {
                 value={price}
                 onChange={(e) => setPrice(e.target.value)}
                 required
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="book-number">Book number</Label>
+              <Input
+                id="book-number"
+                type="number"
+                min="1"
+                step="1"
+                value={bookNumber}
+                onChange={(e) => setBookNumber(e.target.value)}
+                placeholder="Leave blank to use the next number"
               />
             </div>
 
@@ -322,22 +403,46 @@ const BooksManager = () => {
               <p className="text-muted-foreground">No books published yet.</p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
               {books.map((book) => (
-                <Card key={book.id} className="overflow-hidden">
+                <Card
+                  key={book.id}
+                  draggable
+                  onDragStart={(event) => {
+                    setDraggedBookId(book.id);
+                    event.dataTransfer.effectAllowed = "move";
+                    event.dataTransfer.setData("text/plain", book.id);
+                  }}
+                  onDragOver={(event) => {
+                    if (draggedBookId && draggedBookId !== book.id) {
+                      event.preventDefault();
+                      event.dataTransfer.dropEffect = "move";
+                    }
+                  }}
+                  onDrop={(event) => {
+                    event.preventDefault();
+                    handleReorder(book.id);
+                  }}
+                  onDragEnd={() => setDraggedBookId(null)}
+                  className={draggedBookId === book.id ? "cursor-grabbing opacity-60" : "cursor-grab"}
+                >
                   <div className="relative aspect-[3/4] bg-muted">
                     <img
                       src={book.image_url}
                       alt={book.title}
                       className="w-full h-full object-cover"
                     />
+                    <div className="absolute left-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-background/90 text-xs font-semibold shadow-sm">
+                      <GripVertical className="mr-1 h-3.5 w-3.5 text-muted-foreground" />
+                      {book.book_number || "—"}
+                    </div>
                   </div>
-                  <CardContent className="p-4 space-y-2">
-                    <h3 className="font-semibold line-clamp-1">{book.title}</h3>
-                    <p className="text-sm text-muted-foreground line-clamp-2">
+                  <CardContent className="space-y-1.5 p-3">
+                    <h3 className="line-clamp-1 text-sm font-semibold">{book.title}</h3>
+                    <p className="line-clamp-2 text-xs text-muted-foreground">
                       {book.description}
                     </p>
-                    <p className="text-lg font-bold text-primary">
+                    <p className="text-sm font-bold text-primary">
                       ${book.price.toFixed(2)}
                     </p>
                     <div className="flex gap-2">
@@ -345,18 +450,20 @@ const BooksManager = () => {
                         variant="outline"
                         size="sm"
                         className="flex-1"
+                        disabled={reordering}
                         onClick={() => handleEdit(book)}
                       >
-                        <Edit className="h-4 w-4 mr-1" />
+                        <Edit className="mr-1 h-3.5 w-3.5" />
                         Edit
                       </Button>
                       <Button
                         variant="destructive"
                         size="sm"
                         className="flex-1"
+                        disabled={reordering}
                         onClick={() => handleDeleteClick(book.id, book.image_url)}
                       >
-                        <Trash2 className="h-4 w-4 mr-1" />
+                        <Trash2 className="mr-1 h-3.5 w-3.5" />
                         Delete
                       </Button>
                     </div>
