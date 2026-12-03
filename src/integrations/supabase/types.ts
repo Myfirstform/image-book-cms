@@ -16,7 +16,6 @@ export type Database = {
     Tables: {
       books: {
         Row: {
-          book_number: number | null
           created_at: string | null
           description: string | null
           id: string
@@ -28,7 +27,6 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          book_number?: number | null
           created_at?: string | null
           description?: string | null
           id?: string
@@ -39,7 +37,6 @@ export type Database = {
           uploaded_by?: string | null
         }
         Update: {
-          book_number?: number | null
           created_at?: string | null
           description?: string | null
           id?: string
