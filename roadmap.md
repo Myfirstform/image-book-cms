@@ -1,3 +1,5 @@
-- [ ] Add persisted, admin-only faculty ordering in the database.
-- [ ] Add drag-and-drop ordering to the Faculties manager and sort the public Faculty page.
-- [ ] Verify build and order persistence flow.
+- [x] Add persisted, admin-only faculty ordering in the database.
+- [x] Add drag-and-drop ordering to the Faculties manager and sort the public Faculty page.
+- [x] Verify build and order persistence flow.
+- [x] Sort Publications by descending book number and keep admin drag order aligned.
+- [ ] Finish the three selected public-content access findings after the owner decides whether visitors may see those pages.

@@ -45,7 +45,7 @@ const Publications = () => {
       const { data, error } = await supabase
         .from("books")
         .select("*")
-        .order("book_number", { ascending: true, nullsFirst: false })
+        .order("book_number", { ascending: false, nullsFirst: false })
         .order("created_at", { ascending: false });
 
       if (error) throw error;

@@ -52,7 +52,7 @@ const BooksManager = () => {
       const { data, error } = await supabase
         .from("books")
         .select("*")
-        .order("book_number", { ascending: true, nullsFirst: false })
+        .order("book_number", { ascending: false, nullsFirst: false })
         .order("created_at", { ascending: false });
 
       if (error) throw error;
@@ -242,20 +242,29 @@ const BooksManager = () => {
     const reorderedBooks = [...books];
     const [movedBook] = reorderedBooks.splice(draggedIndex, 1);
     reorderedBooks.splice(targetIndex, 0, movedBook);
+    const highestBookNumber = Math.max(
+      reorderedBooks.length,
+      ...reorderedBooks.map((book) => book.book_number ?? 0)
+    );
+    const booksWithOrder = reorderedBooks.map((book, index) => ({
+      ...book,
+      book_number: highestBookNumber - index,
+    }));
+
     setReordering(true);
-    setBooks(reorderedBooks.map((book, index) => ({ ...book, book_number: index + 1 })));
+    setBooks(booksWithOrder);
 
     try {
       const { error: clearError } = await supabase
         .from("books")
         .update({ book_number: null })
-        .in("id", reorderedBooks.map((book) => book.id));
+        .in("id", booksWithOrder.map((book) => book.id));
       if (clearError) throw clearError;
 
-      const updates = reorderedBooks.map((book, index) =>
+      const updates = booksWithOrder.map((book) =>
         supabase
           .from("books")
-          .update({ book_number: index + 1 })
+          .update({ book_number: book.book_number })
           .eq("id", book.id)
       );
       const results = await Promise.all(updates);
