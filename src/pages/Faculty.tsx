@@ -2,11 +2,11 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
 interface Faculty {
-  id: string;
-  name: string;
-  designation: string;
-  image_url: string;
-  created_at: string;
+  id: string | null;
+  name: string | null;
+  designation: string | null;
+  image_url: string | null;
+  display_order: number | null;
 }
 
 const Faculty = () => {
@@ -20,9 +20,10 @@ const Faculty = () => {
   const fetchFaculties = async () => {
     try {
       const { data, error } = await supabase
-        .from("faculties")
-        .select("*")
-        .order("display_order", { ascending: true });
+        .from("public_faculties")
+        .select("id, name, designation, image_url, display_order")
+        .order("display_order", { ascending: true })
+        .order("id", { ascending: true });
 
       if (error) throw error;
       setFaculties(data || []);
@@ -318,7 +319,7 @@ const Faculty = () => {
           ) : (
             faculties.map((faculty, index) => (
               <div
-                key={faculty.id}
+                key={faculty.id ?? `faculty-${index}`}
                 className="faculty-card"
                 style={{
                   animation: `fadeInUp 0.6s ease-out ${index * 0.1}s both`
@@ -326,15 +327,15 @@ const Faculty = () => {
               >
                 <div className="faculty-image-wrapper">
                   <img
-                    src={faculty.image_url}
-                    alt={`${faculty.name} - ${faculty.designation}`}
+                    src={faculty.image_url ?? ""}
+                    alt={`${faculty.name ?? "Faculty"} - ${faculty.designation ?? ""}`}
                     className="faculty-image"
                     loading="lazy"
                   />
                 </div>
                 <div className="faculty-info">
-                  <h3 className="faculty-name">{faculty.name}</h3>
-                  <p className="faculty-designation">{faculty.designation}</p>
+                  <h3 className="faculty-name">{faculty.name ?? "Faculty"}</h3>
+                  <p className="faculty-designation">{faculty.designation ?? ""}</p>
                 </div>
               </div>
             ))

@@ -318,7 +318,55 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      public_courses: {
+        Row: {
+          description: string | null
+          duration: string | null
+          id: string | null
+          image_url: string | null
+          level: string | null
+          sort_order: number | null
+          title: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
+      public_facilities: {
+        Row: {
+          description: string | null
+          id: string | null
+          image_url: string | null
+          sort_order: number | null
+          title: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
+      public_faculties: {
+        Row: {
+          designation: string | null
+          display_order: number | null
+          id: string | null
+          image_url: string | null
+          name: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          designation?: string | null
+          display_order?: number | null
+          id?: string | null
+          image_url?: string | null
+          name?: string | null
+        }
+        Update: {
+          designation?: string | null
+          display_order?: number | null
+          id?: string | null
+          image_url?: string | null
+          name?: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       get_student_result: {

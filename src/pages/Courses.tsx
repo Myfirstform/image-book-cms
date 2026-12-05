@@ -5,13 +5,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { BookOpen, GraduationCap, School } from "lucide-react";
 
 interface Course {
-  id: string;
-  title: string;
+  id: string | null;
+  title: string | null;
   description: string | null;
   duration: string | null;
   level: string | null;
-  image_url: string;
-  created_at: string;
 }
 
 const Courses = () => {
@@ -25,9 +23,9 @@ const Courses = () => {
   const fetchCourses = async () => {
     try {
       const { data, error } = await supabase
-        .from("courses")
-        .select("*")
-        .order("created_at", { ascending: false });
+        .from("public_courses")
+        .select("id, title, description, duration, level")
+        .order("sort_order", { ascending: true });
 
       if (error) throw error;
       setCourses(data || []);
@@ -86,7 +84,7 @@ const Courses = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
               {courses.map((course, index) => (
                 <Card
-                  key={course.id}
+                  key={course.id ?? `course-${index}`}
                   className="group overflow-hidden hover:shadow-2xl transition-all duration-300 hover:-translate-y-2 bg-white border-0 rounded-2xl"
                 >
                   {/* Colored Top Section with Icon */}
@@ -100,7 +98,7 @@ const Courses = () => {
                   {/* White Bottom Section with Content */}
                   <CardContent className="p-6 bg-white">
                     <h3 className="text-xl font-bold text-dark-blue mb-3 group-hover:text-teal-blue transition-colors">
-                      {course.title}
+                      {course.title ?? "Course"}
                     </h3>
                     {course.description && (
                       <p className="text-muted-foreground text-sm leading-relaxed mb-4 line-clamp-3">

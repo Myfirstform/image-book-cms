@@ -9,11 +9,10 @@ const sendHeight = () => {
 };
 
 interface Facility {
-  id: string;
-  title: string;
+  id: string | null;
+  title: string | null;
   description: string | null;
-  image_url: string;
-  created_at: string;
+  image_url: string | null;
 }
 
 const iconMap: { [key: string]: any } = {
@@ -52,9 +51,9 @@ const Facilities = () => {
   const fetchFacilities = async () => {
     try {
       const { data, error } = await supabase
-        .from("facilities")
-        .select("*")
-        .order("created_at", { ascending: true });
+        .from("public_facilities")
+        .select("id, title, description, image_url")
+        .order("sort_order", { ascending: true });
 
       if (error) throw error;
       setFacilities(data || []);
@@ -105,18 +104,18 @@ const Facilities = () => {
       <section className="pb-20 px-6">
         <div className="container mx-auto">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {facilities.map((facility) => {
-              const Icon = getIcon(facility.title);
+            {facilities.map((facility, index) => {
+              const Icon = getIcon(facility.title ?? "");
               return (
                 <Card
-                  key={facility.id}
+                  key={facility.id ?? `facility-${index}`}
                   className="group overflow-hidden border-border/40 shadow-md hover:shadow-2xl transition-all duration-300 hover:-translate-y-2 bg-white"
                 >
                   {/* Image Section */}
                   <div className="relative h-56 overflow-hidden bg-gradient-to-br from-teal-blue to-teal-blue/80">
                     <img
-                      src={facility.image_url}
-                      alt={facility.title}
+                      src={facility.image_url ?? ""}
+                      alt={facility.title ?? "Facility"}
                       className="w-full h-full object-cover opacity-90 group-hover:opacity-100 group-hover:scale-110 transition-all duration-500"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-dark-blue/60 to-transparent" />
@@ -130,7 +129,7 @@ const Facilities = () => {
                   {/* Content Section */}
                   <CardContent className="p-6">
                     <h3 className="text-xl font-bold text-dark-blue mb-3 group-hover:text-teal-blue transition-colors duration-300">
-                      {facility.title}
+                      {facility.title ?? "Facility"}
                     </h3>
                     <p className="text-muted-foreground text-sm leading-relaxed">
                       {facility.description || "A modern facility designed for excellence in education."}
